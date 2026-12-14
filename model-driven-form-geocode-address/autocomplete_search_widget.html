@@ -1,0 +1,77 @@
+<!-- 
+  Copyright 2026 Esri
+
+  Licensed under the Apache License Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License. 
+-->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script type="module" src="https://js.arcgis.com/5.2/"></script>
+    <script type="module">
+      const API_KEY = "INSERT_YOUR_API_KEY";
+
+      globalThis.esriConfig = {
+        apiKey: API_KEY,
+      };
+
+      var _formContext = null;
+
+      function showResults(attributes) {
+        if (_formContext) {
+          _formContext.getAttribute("line1").setValue(attributes.StAddr);
+          _formContext.getAttribute("city").setValue(attributes.City);
+          _formContext
+            .getAttribute("stateorprovince")
+            .setValue(attributes.RegionAbbr);
+          _formContext.getAttribute("postalcode").setValue(attributes.Postal);
+          _formContext.getAttribute("country").setValue(attributes.Country);
+        } else {
+          console.log("no _formContext");
+        }
+      }
+
+      // Called by the parent form's OnLoad script
+      function setFormContext(formContext) {
+        _formContext = formContext;
+      }
+      window.setFormContext = setFormContext;
+
+      const search = document.querySelector("#arcgisSearch");
+      await search.componentOnReady();
+      // set the search sources once the component is ready
+      search.includeDefaultSourcesDisabled = true;
+      search.sources = [
+        {
+          url: "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer",
+          singleLineFieldName: "SingleLine",
+          apiKey: API_KEY,
+          outFields: ["*"],
+          name: "ArcGIS World Geocoding Service",
+          placeholder: "Address",
+        },
+      ];
+
+      search.addEventListener("arcgisSelectResult", async function (event) {
+        // console.log("arcgisSelectResult", event.detail.result.feature.attributes);
+        showResults(event.detail.result.feature.attributes);
+      });
+    </script>
+  </head>
+  <body>
+    <label
+      >Autocomplete address<br />
+      <arcgis-search id="arcgisSearch"></arcgis-search
+    ></label>
+  </body>
+</html>
