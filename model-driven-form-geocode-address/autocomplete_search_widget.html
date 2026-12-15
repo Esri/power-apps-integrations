@@ -19,6 +19,9 @@
     <meta charset="UTF-8" />
     <script type="module" src="https://js.arcgis.com/5.2/"></script>
     <script type="module">
+      const Graphic = await $arcgis.import("@arcgis/core/Graphic.js");
+      const Point = await $arcgis.import("@arcgis/core/geometry/Point.js");
+
       const API_KEY = "INSERT_YOUR_API_KEY";
 
       globalThis.esriConfig = {
@@ -51,26 +54,86 @@
       await search.componentOnReady();
       // set the search sources once the component is ready
       search.includeDefaultSourcesDisabled = true;
+      const LOCATOR_URL =
+        "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer";
       search.sources = [
         {
-          url: "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer",
+          url: LOCATOR_URL,
           singleLineFieldName: "SingleLine",
           apiKey: API_KEY,
           outFields: ["*"],
           name: "ArcGIS World Geocoding Service",
           placeholder: "Address",
+
+          // Override getResults so we can set "forStorage" properly. In the future
+          // this should be an option on the searchSource.
+          getResults: async (params) => {
+            // cannot use addressToLocations() helper method here because that does not support token/API_KEY
+            const getResultsParams = new URLSearchParams({
+              f: "json", // Response format
+              magicKey: params.suggestResult?.key,
+              outFields: "*",
+              token: API_KEY,
+              maxLocations: 1,
+              forStorage: true,
+            });
+            try {
+              const response = await fetch(
+                `${LOCATOR_URL}/findAddressCandidates?${getResultsParams.toString()}`,
+              );
+
+              if (!response.ok) {
+                throw new Error(`HTTP error! Status: ${response.status}`);
+              }
+
+              const data = await response.json();
+
+              // ArcGIS REST API returns HTTP 200 even on auth/parameter errors,
+              // so always check for the 'error' object in the JSON payload.
+              if (data.error) {
+                throw new Error(
+                  `ArcGIS Error ${data.error.code}: ${data.error.message}`,
+                );
+              }
+
+              const searchResults = data.candidates.map((candidate) => {
+                // Create a Graphic the Search component can display
+                const graphic = new Graphic({
+                  geometry: new Point({
+                    x: candidate.location.x,
+                    y: candidate.location.y,
+                  }),
+                  attributes: candidate.attributes,
+                });
+                const searchResult = {
+                  feature: graphic,
+                  name: candidate.address,
+                };
+                return searchResult;
+              });
+              // Return an array of Search Results
+              return searchResults;
+            } catch (error) {
+              console.error("Geocoding failed:", error);
+            }
+          },
         },
       ];
 
       search.addEventListener("arcgisSelectResult", async function (event) {
-        // console.log("arcgisSelectResult", event.detail.result.feature.attributes);
         showResults(event.detail.result.feature.attributes);
       });
     </script>
+
+    <style>
+      arcgis-search {
+        width: 100%;
+      }
+    </style>
   </head>
   <body>
     <label
-      >Autocomplete address<br />
+      >Address search<br />
       <arcgis-search id="arcgisSearch"></arcgis-search
     ></label>
   </body>
