@@ -18,7 +18,7 @@ Each sample may have different requirements. In general the samples assume you a
 
 ## Resources
 
-* [ArcGIS Connectors for Power Automate]([https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax](https://doc.esri.com/en/arcgis-power-automate/latest))
+* [ArcGIS Connectors for Power Automate](https://doc.esri.com/en/arcgis-power-automate/latest/)
 
 ## Issues
 
